@@ -730,9 +730,18 @@ if (!$room) {
       }
 
       const tablePlay = gameState && gameState.current_play ? gameState.current_play : null;
-      const isFirstTurnEver = gameState && gameState.last_player_id === null && (!gameState.current_play);
+      const isFirstTurnEver = gameState && (!gameState.current_play) && (gameState.last_player_id === null || gameState.last_player_id === undefined || gameState.last_player_id === '' || gameState.last_player_id === 0);
       const require3D = isFirstTurnEver && currentHand.includes('3D');
-      const combos = getPossibleCombos(currentHand, tablePlay, require3D);
+      let combos = getPossibleCombos(currentHand, tablePlay, require3D);
+
+      // Safety net: guarantee at least [Single] 3D on first turn if holding 3D
+      if (require3D && combos.length === 0) {
+        const single3D = evaluateComboJs(['3D']);
+        if (single3D) {
+          combos.push({ ...single3D, label: '[Single] 3D' });
+        }
+      }
+
       console.log('[Capsa Debug]', { currentHand, gameState, isFirstTurnEver, require3D, combos });
 
       if (combos.length === 0) {
