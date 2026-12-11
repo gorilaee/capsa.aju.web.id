@@ -156,7 +156,7 @@ if (!$room) {
     lucide.createIcons();
 
     const roomId = "<?= htmlspecialchars($room_id) ?>";
-    const playerId = localStorage.getItem(`capsa_player_id_${roomId}`);
+    const playerId = sessionStorage.getItem(`capsa_player_id_${roomId}`);
     if (!playerId) {
       window.location.href = `index.php?room=${roomId}`;
     }

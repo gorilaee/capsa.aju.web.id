@@ -97,8 +97,8 @@ if (!$room) {
     lucide.createIcons();
 
     const roomId = "<?= htmlspecialchars($room_id) ?>";
-    const playerId = localStorage.getItem(`capsa_player_id_${roomId}`);
-    const playerName = localStorage.getItem(`capsa_player_name_${roomId}`);
+    const playerId = sessionStorage.getItem(`capsa_player_id_${roomId}`);
+    const playerName = sessionStorage.getItem(`capsa_player_name_${roomId}`);
 
     // Set shareable link
     const shareUrl = window.location.origin + window.location.pathname.replace('room.php', 'index.php') + `?room=${roomId}`;
@@ -263,8 +263,8 @@ if (!$room) {
     document.getElementById('leave-btn').addEventListener('click', async (e) => {
       e.preventDefault();
       await leaveRoom();
-      localStorage.removeItem(`capsa_player_id_${roomId}`);
-      localStorage.removeItem(`capsa_player_name_${roomId}`);
+      sessionStorage.removeItem(`capsa_player_id_${roomId}`);
+      sessionStorage.removeItem(`capsa_player_name_${roomId}`);
       window.location.href = 'index.php';
     });
 

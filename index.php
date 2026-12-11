@@ -112,8 +112,8 @@ $join_room_id = $_GET['room'] ?? '';
         });
         const data = await res.json();
         if (data.success) {
-          localStorage.setItem(`capsa_player_id_${roomId}`, data.player_id);
-          localStorage.setItem(`capsa_player_name_${roomId}`, playerName);
+          sessionStorage.setItem(`capsa_player_id_${roomId}`, data.player_id);
+          sessionStorage.setItem(`capsa_player_name_${roomId}`, playerName);
           window.location.href = `room.php?id=${roomId}`;
         } else {
           showError(data.error || 'Gagal bergabung ke room');
@@ -139,8 +139,8 @@ $join_room_id = $_GET['room'] ?? '';
         });
         const data = await res.json();
         if (data.success) {
-          localStorage.setItem(`capsa_player_id_${data.room_id}`, data.player_id);
-          localStorage.setItem(`capsa_player_name_${data.room_id}`, hostName);
+          sessionStorage.setItem(`capsa_player_id_${data.room_id}`, data.player_id);
+          sessionStorage.setItem(`capsa_player_name_${data.room_id}`, hostName);
           window.location.href = `room.php?id=${data.room_id}`;
         } else {
           showError(data.error || 'Gagal membuat room');
