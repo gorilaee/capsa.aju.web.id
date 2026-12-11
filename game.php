@@ -550,7 +550,7 @@ if (!$room) {
       return [...withHead, ...withoutHead];
     }
 
-    function getPossibleCombos(hand, tablePlay) {
+    function getPossibleCombos(hand, tablePlay, require3D = false) {
       if (!hand || hand.length === 0) return [];
       let combos = [];
       const targetCount = tablePlay && tablePlay.cards ? tablePlay.cards.length : 0;
@@ -713,6 +713,9 @@ if (!$room) {
       });
 
       uniqueCombos.sort((a, b) => b.weight - a.weight);
+      if (require3D) {
+        uniqueCombos = uniqueCombos.filter(c => c.cards.includes('3D'));
+      }
       return uniqueCombos.slice(0, 30);
     }
 
@@ -727,7 +730,9 @@ if (!$room) {
       }
 
       const tablePlay = gameState && gameState.current_play ? gameState.current_play : null;
-      const combos = getPossibleCombos(currentHand, tablePlay);
+      const isFirstTurnEver = gameState && gameState.last_player_id === null && (!gameState.current_play);
+      const require3D = isFirstTurnEver && currentHand.includes('3D');
+      const combos = getPossibleCombos(currentHand, tablePlay, require3D);
 
       if (combos.length === 0) {
         container.classList.add('hidden');
