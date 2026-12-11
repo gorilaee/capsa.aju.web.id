@@ -465,56 +465,163 @@ if (!$room) {
       window.location.href = `room.php?id=${roomId}`;
     });
 
-    const rankValues = { '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14, '2':15 };
-    const suitValues = { 'H':1, 'D':2, 'C':3, 'S':4 };
+    const rankWeights = { '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14, '2':15 };
+    const suitWeights = { 'H':1, 'D':2, 'C':3, 'S':4 };
 
     function parseCardJs(card) {
       const rank = card.slice(0, -1);
       const suit = card.slice(-1);
-      return { card, rank, suit, rankVal: rankValues[rank] || 0, suitVal: suitValues[suit] || 0 };
+      return { card, rank, suit, rankVal: rankWeights[rank] || 0, suitVal: suitWeights[suit] || 0 };
+    }
+
+    function compareCardsJs(c1, c2) {
+      const p1 = parseCardJs(c1);
+      const p2 = parseCardJs(c2);
+      if (p1.rankVal !== p2.rankVal) return p1.rankVal - p2.rankVal;
+      return p1.suitVal - p2.suitVal;
+    }
+
+    function evaluateComboJs(cards) {
+      const n = cards.length;
+      if (n === 0) return null;
+
+      const sorted = [...cards].sort(compareCardsJs);
+      const parsed = sorted.map(parseCardJs);
+
+      if (n === 1) {
+        return { type: 'single', weight: parsed[0].rankVal * 10 + parsed[0].suitVal, cards: sorted };
+      }
+      if (n === 2) {
+        if (parsed[0].rankVal === parsed[1].rankVal) {
+          return { type: 'pair', weight: parsed[1].rankVal * 10 + parsed[1].suitVal, cards: sorted };
+        }
+        return null;
+      }
+      if (n === 3) {
+        if (parsed[0].rankVal === parsed[1].rankVal && parsed[1].rankVal === parsed[2].rankVal) {
+          return { type: 'three', weight: parsed[2].rankVal * 10 + parsed[2].suitVal, cards: sorted };
+        }
+        return null;
+      }
+      if (n === 5) {
+        const isFlush = parsed.every(p => p.suit === parsed[0].suit);
+        let isStraight = true;
+        for (let i = 0; i < 4; i++) {
+          if (parsed[i+1].rankVal !== parsed[i].rankVal + 1) {
+            isStraight = false;
+            break;
+          }
+        }
+
+        if (isStraight && isFlush) {
+          return { type: 'straight_flush', weight: 5000 + parsed[4].rankVal * 10 + parsed[4].suitVal, cards: sorted };
+        }
+
+        const counts = {};
+        parsed.forEach(p => counts[p.rankVal] = (counts[p.rankVal] || 0) + 1);
+        const countVals = Object.values(counts);
+
+        if (countVals.includes(4)) {
+          const quadRank = parseInt(Object.keys(counts).find(k => counts[k] === 4));
+          return { type: 'four_of_a_kind', weight: 4000 + quadRank, cards: sorted };
+        }
+        if (countVals.includes(3) && countVals.includes(2)) {
+          const tripleRank = parseInt(Object.keys(counts).find(k => counts[k] === 3));
+          return { type: 'full_house', weight: 3000 + tripleRank, cards: sorted };
+        }
+        if (isFlush) {
+          return { type: 'flush', weight: 2000 + parsed[4].rankVal * 10 + parsed[4].suitVal, cards: sorted };
+        }
+        if (isStraight) {
+          return { type: 'straight', weight: 1000 + parsed[4].rankVal * 10 + parsed[4].suitVal, cards: sorted };
+        }
+        return null;
+      }
+      return null;
+    }
+
+    function getCombinations(arr, k) {
+      if (k === 0) return [[]];
+      if (arr.length === 0) return [];
+      const head = arr[0];
+      const tail = arr.slice(1);
+      const withHead = getCombinations(tail, k - 1).map(c => [head, ...c]);
+      const withoutHead = getCombinations(tail, k);
+      return [...withHead, ...withoutHead].slice(0, 40);
     }
 
     function getPossibleCombos(hand, tablePlay) {
       if (!hand || hand.length === 0) return [];
-      const parsed = hand.map(parseCardJs);
-      const byRank = {};
-      parsed.forEach(p => {
-        if (!byRank[p.rank]) byRank[p.rank] = [];
-        byRank[p.rank].push(p);
-      });
-
       let combos = [];
       const targetCount = tablePlay && tablePlay.cards ? tablePlay.cards.length : 0;
+      const tableWeight = tablePlay && tablePlay.weight ? tablePlay.weight : 0;
+      const tableType = tablePlay && tablePlay.type ? tablePlay.type : null;
 
-      // Always allow singles, pairs, triples when table is empty (!targetCount) or matches targetCount
+      function isValid(combo) {
+        if (!tablePlay) return true;
+        if (combo.cards.length !== targetCount) return false;
+        if (targetCount === 5) {
+          const rankOrder = { 'straight': 1, 'flush': 2, 'full_house': 3, 'four_of_a_kind': 4, 'straight_flush': 5 };
+          const tRank = rankOrder[tableType] || 0;
+          const cRank = rankOrder[combo.type] || 0;
+          if (cRank > tRank) return true;
+          if (cRank === tRank && combo.weight > tableWeight) return true;
+          return false;
+        } else {
+          if (combo.type !== tableType) return false;
+          return combo.weight > tableWeight;
+        }
+      }
+
+      // Singles
       if (!targetCount || targetCount === 1) {
-        parsed.forEach(p => {
-          combos.push({ type: 'single', cards: [p.card], label: `[Single] ${p.card}` });
+        hand.forEach(c => {
+          const combo = evaluateComboJs([c]);
+          if (combo && isValid(combo)) {
+            combos.push({ ...combo, label: `[Single] ${c}` });
+          }
         });
       }
 
+      // Pairs
       if (!targetCount || targetCount === 2) {
-        Object.keys(byRank).forEach(rank => {
-          const cardsOfRank = byRank[rank];
-          if (cardsOfRank.length >= 2) {
-            for (let i = 0; i < cardsOfRank.length; i++) {
-              for (let j = i + 1; j < cardsOfRank.length; j++) {
-                combos.push({ type: 'pair', cards: [cardsOfRank[i].card, cardsOfRank[j].card], label: `[Pair] ${cardsOfRank[i].card} & ${cardsOfRank[j].card}` });
+        for (let i = 0; i < hand.length; i++) {
+          for (let j = i + 1; j < hand.length; j++) {
+            const combo = evaluateComboJs([hand[i], hand[j]]);
+            if (combo && isValid(combo)) {
+              combos.push({ ...combo, label: `[Pair] ${hand[i]} & ${hand[j]}` });
+            }
+          }
+        }
+      }
+
+      // Threes
+      if (!targetCount || targetCount === 3) {
+        for (let i = 0; i < hand.length; i++) {
+          for (let j = i + 1; j < hand.length; j++) {
+            for (let k = j + 1; k < hand.length; k++) {
+              const combo = evaluateComboJs([hand[i], hand[j], hand[k]]);
+              if (combo && isValid(combo)) {
+                combos.push({ ...combo, label: `[Triple] ${combo.cards[0].slice(0,-1)}s` });
               }
             }
           }
-        });
+        }
       }
 
-      if (!targetCount || targetCount === 3) {
-        Object.keys(byRank).forEach(rank => {
-          const cardsOfRank = byRank[rank];
-          if (cardsOfRank.length >= 3) {
-            combos.push({ type: 'three', cards: cardsOfRank.slice(0, 3).map(c => c.card), label: `[Triple] ${rank}` });
+      // 5-Card Combos
+      if ((!targetCount || targetCount === 5) && hand.length >= 5) {
+        const combos5 = getCombinations(hand, 5);
+        combos5.forEach(c5 => {
+          const combo = evaluateComboJs(c5);
+          if (combo && isValid(combo)) {
+            let typeName = combo.type.replace(/_/g, ' ').toUpperCase();
+            combos.push({ ...combo, label: `[${typeName}] ${c5[0]}` });
           }
         });
       }
 
+      combos.sort((a, b) => a.weight - b.weight);
       return combos.slice(0, 15);
     }
 
