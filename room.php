@@ -268,16 +268,6 @@ if (!$room) {
       window.location.href = 'index.php';
     });
 
-    window.addEventListener('beforeunload', (e) => {
-      const navEntry = performance.getEntriesByType("navigation")[0];
-      const isReload = navEntry ? navEntry.type === 'reload' : (performance.navigation && performance.navigation.type === 1);
-
-      if (!isReload && playerId) {
-        const data = new Blob([`action=leave_room&room_id=${encodeURIComponent(roomId)}&player_id=${encodeURIComponent(playerId)}`], { type: 'application/x-www-form-urlencoded' });
-        navigator.sendBeacon('api.php', data);
-      }
-    });
-
     document.getElementById('start-game-btn').addEventListener('click', async () => {
       try {
         const data = new URLSearchParams();
