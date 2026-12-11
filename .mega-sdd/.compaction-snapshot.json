@@ -1,0 +1,13 @@
+{
+ "ts": "2026-12-11T07:17:42.684497Z",
+ "trigger": "auto",
+ "head": "",
+ "phase": {
+  "vault": null,
+  "units_total": 0,
+  "bolts_done": 0,
+  "last_bolt_unit": null,
+  "guess": "unknown"
+ },
+ "pending_sync_open": 0
+}
