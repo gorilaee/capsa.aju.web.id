@@ -11,9 +11,9 @@ class CapsaGameEngine {
         '9' => 9, '10' => 10, 'J' => 11, 'Q' => 12, 'K' => 13, 'A' => 14, '2' => 15
     ];
 
-    // Suit weights (Spades > Clubs > Diamonds > Hearts)
+    // Suit weights (Diamonds < Clubs < Hearts < Spades)
     public static $suits = [
-        'H' => 1, 'D' => 2, 'C' => 3, 'S' => 4
+        'D' => 1, 'C' => 2, 'H' => 3, 'S' => 4
     ];
 
     /**
@@ -160,13 +160,38 @@ class CapsaGameEngine {
             return $newCombo;
         }
 
-        // Must be exact same number of cards and same type (or higher category like straight flush beating flush)
+        // Must be exact same number of cards
         if (count($newCards) !== count($tableCombo['cards'])) {
             return false;
         }
 
+        // For 5-card combinations, allow hierarchical beating (Straight < Flush < Full House < Four of a Kind < Straight Flush)
+        if (count($newCards) === 5) {
+            $rankOrder = [
+                'straight' => 1,
+                'flush' => 2,
+                'full_house' => 3,
+                'four_of_a_kind' => 4,
+                'straight_flush' => 5
+            ];
+
+            $tType = $tableCombo['type'] ?? '';
+            $nType = $newCombo['type'] ?? '';
+
+            $tRank = $rankOrder[$tType] ?? 0;
+            $nRank = $rankOrder[$nType] ?? 0;
+
+            if ($nRank > $tRank) {
+                return $newCombo;
+            }
+            if ($nRank === $tRank && $newCombo['weight'] > $tableCombo['weight']) {
+                return $newCombo;
+            }
+            return false;
+        }
+
+        // For 1, 2, or 3 cards, type must match and weight must be higher
         if ($newCombo['type'] !== $tableCombo['type']) {
-            // Allow special ranking hierarchy if applicable, otherwise enforce type match for 1, 2, 3, 5
             return false;
         }
 

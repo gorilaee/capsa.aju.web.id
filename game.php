@@ -466,7 +466,7 @@ if (!$room) {
     });
 
     const rankWeights = { '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14, '2':15 };
-    const suitWeights = { 'H':1, 'D':2, 'C':3, 'S':4 };
+    const suitWeights = { 'D':1, 'C':2, 'H':3, 'S':4 };
 
     function parseCardJs(card) {
       const rank = card.slice(0, -1);

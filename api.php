@@ -425,7 +425,7 @@ switch ($action) {
                 // Check if any player holds 3D and if this player holds 3D
                 $stmt_all = $pdo->prepare("SELECT id, hand_cards FROM players WHERE room_id = ?");
                 $stmt_all->execute([$room_id]);
-                $all_p = $stmt_all.fetchAll ? $stmt_all->fetchAll() : [];
+                $all_p = $stmt_all->fetchAll();
                 $holding_3d_id = null;
                 foreach ($all_p as $ap) {
                     $aph = $ap['hand_cards'] ? json_decode($ap['hand_cards'], true) : [];
