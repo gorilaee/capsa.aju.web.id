@@ -115,6 +115,14 @@ if (!$room) {
         <!-- Rendered via JS -->
       </div>
 
+      <!-- Suggestions Panel -->
+      <div id="suggestions-container" class="hidden space-y-1.5 pt-2 border-t border-zinc-800">
+        <p class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Saran Kombinasi Kartu:
+        </p>
+        <div id="suggestion-chips" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto"></div>
+      </div>
+
       <!-- Action Buttons -->
       <div class="flex gap-3 pt-2 border-t border-zinc-800">
         <button id="pass-btn" disabled class="py-2.5 px-5 rounded-xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-45 disabled:cursor-not-allowed text-zinc-200 text-xs font-semibold transition flex items-center justify-center gap-1.5">
@@ -233,6 +241,8 @@ if (!$room) {
             passBtn.setAttribute('disabled', 'true');
             playBtn.setAttribute('disabled', 'true');
           }
+
+          updateSuggestions(gameState);
         }
       } catch (err) {
         console.error('Fetch game state error:', err);
@@ -454,6 +464,95 @@ if (!$room) {
     document.getElementById('back-to-lobby-btn').addEventListener('click', () => {
       window.location.href = `room.php?id=${roomId}`;
     });
+
+    const rankValues = { '3':3, '4':4, '5':5, '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14, '2':15 };
+    const suitValues = { 'H':1, 'D':2, 'C':3, 'S':4 };
+
+    function parseCardJs(card) {
+      const rank = card.slice(0, -1);
+      const suit = card.slice(-1);
+      return { card, rank, suit, rankVal: rankValues[rank] || 0, suitVal: suitValues[suit] || 0 };
+    }
+
+    function getPossibleCombos(hand, tablePlay) {
+      if (!hand || hand.length === 0) return [];
+      const parsed = hand.map(parseCardJs);
+      const byRank = {};
+      parsed.forEach(p => {
+        if (!byRank[p.rank]) byRank[p.rank] = [];
+        byRank[p.rank].push(p);
+      });
+
+      let combos = [];
+      const targetCount = tablePlay && tablePlay.cards ? tablePlay.cards.length : 0;
+
+      // Singles
+      if (!targetCount || targetCount === 1) {
+        parsed.forEach(p => {
+          combos.push({ type: 'single', cards: [p.card], label: `[Single] ${p.card}` });
+        });
+      }
+
+      // Pairs
+      if (!targetCount || targetCount === 2) {
+        Object.keys(byRank).forEach(rank => {
+          const cardsOfRank = byRank[rank];
+          if (cardsOfRank.length >= 2) {
+            for (let i = 0; i < cardsOfRank.length; i++) {
+              for (let j = i + 1; j < cardsOfRank.length; j++) {
+                combos.push({ type: 'pair', cards: [cardsOfRank[i].card, cardsOfRank[j].card], label: `[Pair] ${cardsOfRank[i].card} ${cardsOfRank[j].card}` });
+              }
+            }
+          }
+        });
+      }
+
+      // Threes
+      if (!targetCount || targetCount === 3) {
+        Object.keys(byRank).forEach(rank => {
+          const cardsOfRank = byRank[rank];
+          if (cardsOfRank.length >= 3) {
+            combos.push({ type: 'three', cards: cardsOfRank.slice(0, 3).map(c => c.card), label: `[Triple] ${rank}` });
+          }
+        });
+      }
+
+      return combos.slice(0, 10);
+    }
+
+    function updateSuggestions(gameState) {
+      const container = document.getElementById('suggestions-container');
+      const chipsContainer = document.getElementById('suggestion-chips');
+      chipsContainer.innerHTML = '';
+
+      if (!isMyTurn || !currentHand || currentHand.length === 0) {
+        container.classList.add('hidden');
+        return;
+      }
+
+      const tablePlay = gameState ? gameState.current_play : null;
+      const combos = getPossibleCombos(currentHand, tablePlay);
+
+      if (combos.length === 0) {
+        container.classList.add('hidden');
+        return;
+      }
+
+      container.classList.remove('hidden');
+      combos.forEach(combo => {
+        const btn = document.createElement('button');
+        btn.className = 'px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-emerald-600/30 border border-zinc-700 hover:border-emerald-500/50 text-xs font-mono text-zinc-300 transition flex items-center gap-1';
+        btn.textContent = combo.label;
+        btn.addEventListener('click', () => {
+          selectedCardSet.clear();
+          combo.cards.forEach(c => selectedCardSet.add(c));
+          renderHand();
+          updatePlayButtonState();
+        });
+        chipsContainer.appendChild(btn);
+      });
+      lucide.createIcons();
+    }
 
     // Initial load & poll
     fetchGameState();
