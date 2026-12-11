@@ -540,14 +540,14 @@ if (!$room) {
       return null;
     }
 
-    function getCombinations(arr, k) {
+    function getCombinationsSimple(arr, k) {
       if (k === 0) return [[]];
       if (arr.length === 0) return [];
       const head = arr[0];
       const tail = arr.slice(1);
-      const withHead = getCombinations(tail, k - 1).map(c => [head, ...c]);
-      const withoutHead = getCombinations(tail, k);
-      return [...withHead, ...withoutHead].slice(0, 40);
+      const withHead = getCombinationsSimple(tail, k - 1).map(c => [head, ...c]);
+      const withoutHead = getCombinationsSimple(tail, k);
+      return [...withHead, ...withoutHead];
     }
 
     function getPossibleCombos(hand, tablePlay) {
@@ -573,56 +573,147 @@ if (!$room) {
         }
       }
 
-      // Singles
+      const parsed = hand.map(parseCardJs);
+      const byRank = {};
+      const bySuit = { 'H': [], 'D': [], 'C': [], 'S': [] };
+      parsed.forEach(p => {
+        if (!byRank[p.rankVal]) byRank[p.rankVal] = [];
+        byRank[p.rankVal].push(p);
+        bySuit[p.suit].push(p);
+      });
+
+      // 1. Singles
       if (!targetCount || targetCount === 1) {
-        hand.forEach(c => {
-          const combo = evaluateComboJs([c]);
-          if (combo && isValid(combo)) {
-            combos.push({ ...combo, label: `[Single] ${c}` });
-          }
+        parsed.forEach(p => {
+          const combo = evaluateComboJs([p.card]);
+          if (combo && isValid(combo)) combos.push({ ...combo, label: `[Single] ${p.card}` });
         });
       }
 
-      // Pairs
+      // 2. Pairs
       if (!targetCount || targetCount === 2) {
-        for (let i = 0; i < hand.length; i++) {
-          for (let j = i + 1; j < hand.length; j++) {
-            const combo = evaluateComboJs([hand[i], hand[j]]);
-            if (combo && isValid(combo)) {
-              combos.push({ ...combo, label: `[Pair] ${hand[i]} & ${hand[j]}` });
-            }
-          }
-        }
-      }
-
-      // Threes
-      if (!targetCount || targetCount === 3) {
-        for (let i = 0; i < hand.length; i++) {
-          for (let j = i + 1; j < hand.length; j++) {
-            for (let k = j + 1; k < hand.length; k++) {
-              const combo = evaluateComboJs([hand[i], hand[j], hand[k]]);
-              if (combo && isValid(combo)) {
-                combos.push({ ...combo, label: `[Triple] ${combo.cards[0].slice(0,-1)}s` });
+        Object.keys(byRank).forEach(rv => {
+          const list = byRank[rv];
+          if (list.length >= 2) {
+            for (let i = 0; i < list.length; i++) {
+              for (let j = i + 1; j < list.length; j++) {
+                const combo = evaluateComboJs([list[i].card, list[j].card]);
+                if (combo && isValid(combo)) combos.push({ ...combo, label: `[Pair] ${list[i].card} & ${list[j].card}` });
               }
             }
           }
-        }
+        });
       }
 
-      // 5-Card Combos
-      if ((!targetCount || targetCount === 5) && hand.length >= 5) {
-        const combos5 = getCombinations(hand, 5);
-        combos5.forEach(c5 => {
-          const combo = evaluateComboJs(c5);
-          if (combo && isValid(combo)) {
-            let typeName = combo.type.replace(/_/g, ' ').toUpperCase();
-            combos.push({ ...combo, label: `[${typeName}] ${c5[0]}` });
+      // 3. Triples
+      if (!targetCount || targetCount === 3) {
+        Object.keys(byRank).forEach(rv => {
+          const list = byRank[rv];
+          if (list.length >= 3) {
+            for (let i = 0; i < list.length; i++) {
+              for (let j = i + 1; j < list.length; j++) {
+                for (let k = j + 1; k < list.length; k++) {
+                  const combo = evaluateComboJs([list[i].card, list[j].card, list[k].card]);
+                  if (combo && isValid(combo)) combos.push({ ...combo, label: `[Triple] ${list[0].rank}s` });
+                }
+              }
+            }
           }
         });
       }
 
-      combos.sort((a, b) => a.weight - b.weight);
-      return combos.slice(0, 15);
+      // 4. 5-Card Combos (Full House, Four of a Kind, Straight, Flush, Straight Flush)
+      if (!targetCount || targetCount === 5) {
+        const rankVals = Object.keys(byRank).map(Number).sort((a,b) => a-b);
+
+        // A. Full House (3 of rank A + 2 of rank B)
+        rankVals.forEach(r3 => {
+          if (byRank[r3].length >= 3) {
+            const trips = getCombinationsSimple(byRank[r3], 3);
+            rankVals.forEach(r2 => {
+              if (r2 !== r3 && byRank[r2].length >= 2) {
+                const pairs = getCombinationsSimple(byRank[r2], 2);
+                trips.forEach(t => {
+                  pairs.forEach(p => {
+                    const cards5 = [...t.map(x=>x.card), ...p.map(x=>x.card)];
+                    const combo = evaluateComboJs(cards5);
+                    if (combo && isValid(combo)) {
+                      combos.push({ ...combo, label: `[Full House] ${t[0].rank} & ${p[0].rank}` });
+                    }
+                  });
+                });
+              }
+            });
+          }
+        });
+
+        // B. Four of a Kind (4 of rank A + 1 kicker)
+        rankVals.forEach(r4 => {
+          if (byRank[r4].length >= 4) {
+            const quads = getCombinationsSimple(byRank[r4], 4)[0].map(x => x.card);
+            parsed.forEach(kicker => {
+              if (kicker.rankVal !== r4) {
+                const cards5 = [...quads, kicker.card];
+                const combo = evaluateComboJs(cards5);
+                if (combo && isValid(combo)) {
+                  combos.push({ ...combo, label: `[Four of a Kind] ${byRank[r4][0].rank}` });
+                }
+              }
+            });
+          }
+        });
+
+        // C. Straight (5 consecutive ranks)
+        for (let start = 3; start <= 11; start++) {
+          let seqRanks = [start, start+1, start+2, start+3, start+4];
+          if (seqRanks.every(r => byRank[r] && byRank[r].length > 0)) {
+            let cardCombos = [[]];
+            seqRanks.forEach(r => {
+              let nextCombos = [];
+              cardCombos.forEach(cComb => {
+                byRank[r].forEach(cardObj => {
+                  nextCombos.push([...cComb, cardObj.card]);
+                });
+              });
+              cardCombos = nextCombos;
+            });
+            cardCombos.forEach(c5 => {
+              const combo = evaluateComboJs(c5);
+              if (combo && isValid(combo)) {
+                combos.push({ ...combo, label: `[Straight] ${c5[0].slice(0,-1)}-${c5[4].slice(0,-1)}` });
+              }
+            });
+          }
+        }
+
+        // D. Flush (5 cards of same suit)
+        Object.keys(bySuit).forEach(suit => {
+          if (bySuit[suit].length >= 5) {
+            const flushCards = getCombinationsSimple(bySuit[suit], 5);
+            flushCards.forEach(f5 => {
+              const cards5 = f5.map(x => x.card);
+              const combo = evaluateComboJs(cards5);
+              if (combo && isValid(combo)) {
+                combos.push({ ...combo, label: `[Flush] ${suit}` });
+              }
+            });
+          }
+        });
+      }
+
+      // Deduplicate by card set string representation
+      const seen = new Set();
+      const uniqueCombos = [];
+      combos.forEach(c => {
+        const key = [...c.cards].sort().join(',');
+        if (!seen.has(key)) {
+          seen.add(key);
+          uniqueCombos.push(c);
+        }
+      });
+
+      uniqueCombos.sort((a, b) => a.weight - b.weight);
+      return uniqueCombos.slice(0, 20);
     }
 
     function updateSuggestions(gameState) {
