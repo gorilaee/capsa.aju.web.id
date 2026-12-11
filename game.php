@@ -712,8 +712,8 @@ if (!$room) {
         }
       });
 
-      uniqueCombos.sort((a, b) => a.weight - b.weight);
-      return uniqueCombos.slice(0, 20);
+      uniqueCombos.sort((a, b) => b.weight - a.weight);
+      return uniqueCombos.slice(0, 30);
     }
 
     function updateSuggestions(gameState) {
