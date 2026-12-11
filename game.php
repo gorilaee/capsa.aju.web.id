@@ -486,28 +486,26 @@ if (!$room) {
       let combos = [];
       const targetCount = tablePlay && tablePlay.cards ? tablePlay.cards.length : 0;
 
-      // Singles
+      // Always allow singles, pairs, triples when table is empty (!targetCount) or matches targetCount
       if (!targetCount || targetCount === 1) {
         parsed.forEach(p => {
           combos.push({ type: 'single', cards: [p.card], label: `[Single] ${p.card}` });
         });
       }
 
-      // Pairs
       if (!targetCount || targetCount === 2) {
         Object.keys(byRank).forEach(rank => {
           const cardsOfRank = byRank[rank];
           if (cardsOfRank.length >= 2) {
             for (let i = 0; i < cardsOfRank.length; i++) {
               for (let j = i + 1; j < cardsOfRank.length; j++) {
-                combos.push({ type: 'pair', cards: [cardsOfRank[i].card, cardsOfRank[j].card], label: `[Pair] ${cardsOfRank[i].card} ${cardsOfRank[j].card}` });
+                combos.push({ type: 'pair', cards: [cardsOfRank[i].card, cardsOfRank[j].card], label: `[Pair] ${cardsOfRank[i].card} & ${cardsOfRank[j].card}` });
               }
             }
           }
         });
       }
 
-      // Threes
       if (!targetCount || targetCount === 3) {
         Object.keys(byRank).forEach(rank => {
           const cardsOfRank = byRank[rank];
@@ -517,7 +515,7 @@ if (!$room) {
         });
       }
 
-      return combos.slice(0, 10);
+      return combos.slice(0, 15);
     }
 
     function updateSuggestions(gameState) {
@@ -525,7 +523,7 @@ if (!$room) {
       const chipsContainer = document.getElementById('suggestion-chips');
       chipsContainer.innerHTML = '';
 
-      if (!isMyTurn || !currentHand || currentHand.length === 0) {
+      if (!currentHand || currentHand.length === 0) {
         container.classList.add('hidden');
         return;
       }
