@@ -196,6 +196,9 @@ try {
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
         ]);
         try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS rooms (id VARCHAR(36) PRIMARY KEY, host_name VARCHAR(100) NOT NULL, status VARCHAR(20) DEFAULT 'waiting', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS players (id SERIAL PRIMARY KEY, room_id VARCHAR(36) NOT NULL, name VARCHAR(100) NOT NULL, seat_index INT NOT NULL, hand_cards TEXT DEFAULT NULL, score INT DEFAULT 0, is_ready INT DEFAULT 0, joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS game_state (room_id VARCHAR(36) PRIMARY KEY, current_turn_player_id INT DEFAULT NULL, current_play TEXT DEFAULT NULL, last_player_id INT DEFAULT NULL, pass_count INT DEFAULT 0);");
             $pdo->exec("ALTER TABLE players ADD COLUMN IF NOT EXISTS is_ready INT DEFAULT 0;");
             $pdo->exec("ALTER TABLE players ADD COLUMN IF NOT EXISTS hand_cards TEXT DEFAULT NULL;");
         } catch (Exception $e) {}
@@ -207,6 +210,9 @@ try {
         $pdo->exec("CREATE DATABASE IF NOT EXISTS `$DB_NAME` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
         $pdo->exec("USE `$DB_NAME`");
         try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS rooms (id VARCHAR(36) PRIMARY KEY, host_name VARCHAR(100) NOT NULL, status ENUM('waiting', 'playing', 'finished') DEFAULT 'waiting', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS players (id INT AUTO_INCREMENT PRIMARY KEY, room_id VARCHAR(36) NOT NULL, name VARCHAR(100) NOT NULL, seat_index INT NOT NULL, hand_cards TEXT DEFAULT NULL, score INT DEFAULT 0, is_ready INT DEFAULT 0, joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+            $pdo->exec("CREATE TABLE IF NOT EXISTS game_state (room_id VARCHAR(36) PRIMARY KEY, current_turn_player_id INT DEFAULT NULL, current_play TEXT DEFAULT NULL, last_player_id INT DEFAULT NULL, pass_count INT DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
             $col1 = $pdo->query("SHOW COLUMNS FROM players LIKE 'is_ready'")->fetch();
             if (!$col1) { $pdo->exec("ALTER TABLE players ADD COLUMN is_ready INT DEFAULT 0;"); }
             $col2 = $pdo->query("SHOW COLUMNS FROM players LIKE 'hand_cards'")->fetch();

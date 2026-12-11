@@ -1,0 +1,11 @@
+{
+ "ts": "2026-12-11T07:35:00.195582Z",
+ "mode": "acceptance-scan",
+ "status": "PASS",
+ "bolt_units_seen": 0,
+ "v5_keyed_units": 0,
+ "legacy_advisory": [],
+ "issues_count": 0,
+ "issues": [],
+ "next_action": "Every v5-keyed bolt carries passing acceptance evidence."
+}
