@@ -733,6 +733,7 @@ if (!$room) {
       const isFirstTurnEver = gameState && gameState.last_player_id === null && (!gameState.current_play);
       const require3D = isFirstTurnEver && currentHand.includes('3D');
       const combos = getPossibleCombos(currentHand, tablePlay, require3D);
+      console.log('[Capsa Debug]', { currentHand, gameState, isFirstTurnEver, require3D, combos });
 
       if (combos.length === 0) {
         container.classList.add('hidden');
