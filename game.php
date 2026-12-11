@@ -730,7 +730,7 @@ if (!$room) {
       }
 
       const tablePlay = gameState && gameState.current_play ? gameState.current_play : null;
-      const isFirstTurnEver = gameState && gameState.game_state && gameState.game_state.last_player_id === null && (!gameState.game_state.current_play);
+      const isFirstTurnEver = gameState && gameState.last_player_id === null && (!gameState.current_play);
       const require3D = isFirstTurnEver && currentHand.includes('3D');
       const combos = getPossibleCombos(currentHand, tablePlay, require3D);
 
