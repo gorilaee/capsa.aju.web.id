@@ -13,6 +13,20 @@ $room = $stmt->fetch();
 if (!$room) {
     die("Room tidak ditemukan. <a href='index.php'>Kembali ke Beranda</a>");
 }
+
+// If room was finished, reset status to waiting and reset players' ready status for a new round
+if ($room['status'] === 'finished') {
+    $stmt = $pdo->prepare("UPDATE rooms SET status = 'waiting' WHERE id = ?");
+    $stmt->execute([$room_id]);
+    $stmt = $pdo->prepare("UPDATE players SET is_ready = 0, hand_cards = NULL WHERE room_id = ?");
+    $stmt->execute([$room_id]);
+    $stmt = $pdo->prepare("DELETE FROM game_state WHERE room_id = ?");
+    $stmt->execute([$room_id]);
+
+    $stmt = $pdo->prepare("SELECT * FROM rooms WHERE id = ?");
+    $stmt->execute([$room_id]);
+    $room = $stmt->fetch();
+}
 ?>
 <!doctype html>
 <html lang="id">
